@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YORI – Your Own AI Tutor</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,600;0,700;1,300&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #1a1a2e;
+    --sage: #4a7c59;
+    --sage-light: #6aab7a;
+    --sage-pale: #e8f3eb;
+    --amber: #e8a838;
+    --amber-pale: #fdf3e0;
+    --cream: #faf8f3;
+    --white: #ffffff;
+    --muted: #6b7280;
+    --border: #e5e1d8;
+    --shadow: 0 4px 24px rgba(26,26,46,0.08);
+    --shadow-lg: 0 12px 48px rgba(26,26,46,0.14);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── SCREENS ── */
+  .screen { display: none; min-height: 100vh; animation: fadeIn 0.35s ease; }
+  .screen.active { display: flex; flex-direction: column; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── NAV ── */
+  nav {
+    background: var(--white);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-family: 'Fraunces', serif; font-size: 1.6rem; font-weight: 700; color: var(--sage); letter-spacing: -0.5px; }
+  .logo span { color: var(--amber); }
+  .nav-links { display: flex; gap: 8px; align-items: center; }
+  .nav-link { background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; color: var(--muted); padding: 8px 14px; border-radius: 8px; transition: all 0.2s; }
+  .nav-link:hover { background: var(--sage-pale); color: var(--sage); }
+  .nav-link.active { background: var(--sage-pale); color: var(--sage); font-weight: 500; }
+  .nav-badge { background: var(--sage); color: white; font-size: 0.75rem; font-weight: 600; padding: 2px 8px; border-radius: 20px; margin-left: 6px; }
+
+  /* ── CONTENT WRAPPER ── */
+  .content { flex: 1; padding: 40px 32px; max-width: 960px; margin: 0 auto; width: 100%; }
+  .content.wide { max-width: 1100px; }
+
+  /* ── LANDING ── */
+  .hero {
+    text-align: center;
+    padding: 80px 20px 60px;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  .hero-badge {
+    display: inline-block;
+    background: var(--amber-pale);
+    color: var(--amber);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 6px 14px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .hero h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 3.2rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--ink);
+    margin-bottom: 20px;
+  }
+  .hero h1 em { font-style: italic; color: var(--sage); }
+  .hero p {
+    font-size: 1.15rem;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 36px;
+    font-weight: 300;
+  }
+  .hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  /* ── BUTTONS ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 13px 26px;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--sage); color: white; box-shadow: 0 4px 16px rgba(74,124,89,0.3); }
+  .btn-primary:hover { background: #3d6b4c; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(74,124,89,0.4); }
+  .btn-secondary { background: var(--white); color: var(--ink); border: 1.5px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--sage); color: var(--sage); }
+  .btn-amber { background: var(--amber); color: white; box-shadow: 0 4px 16px rgba(232,168,56,0.3); }
+  .btn-amber:hover { background: #d4952a; transform: translateY(-1px); }
+  .btn-sm { padding: 8px 16px; font-size: 0.85rem; }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1.5px solid var(--border); }
+  .btn-ghost:hover { color: var(--sage); border-color: var(--sage); }
+
+  /* ── FEATURE CARDS ── */
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin: 60px 0 0; }
+  .feature-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    transition: all 0.2s;
+  }
+  .feature-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+  .feature-icon { font-size: 2rem; margin-bottom: 14px; }
+  .feature-card h3 { font-family: 'Fraunces', serif; font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
+  .feature-card p { font-size: 0.9rem; color: var(--muted); line-height: 1.6; }
+
+  /* ── DASHBOARD ── */
+  .dash-header { margin-bottom: 32px; }
+  .dash-header h2 { font-family: 'Fraunces', serif; font-size: 1.9rem; font-weight: 600; }
+  .dash-header p { color: var(--muted); margin-top: 4px; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+  .stat-card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+  }
+  .stat-label { font-size: 0.8rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .stat-value { font-family: 'Fraunces', serif; font-size: 2rem; font-weight: 700; color: var(--ink); }
+  .stat-sub { font-size: 0.8rem; color: var(--sage); margin-top: 4px; }
+
+  .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+  }
+  .card h3 { font-family: 'Fraunces', serif; font-size: 1.1rem; font-weight: 600; margin-bottom: 18px; }
+  .card.full { grid-column: 1 / -1; }
+
+  /* Student pills */
+  .student-list { display: flex; flex-direction: column; gap: 12px; }
+  .student-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px;
+    background: var(--cream);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .student-row:hover { background: var(--sage-pale); }
+  .student-info { display: flex; align-items: center; gap: 12px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.9rem; color: white; }
+  .av-green { background: var(--sage); }
+  .av-amber { background: var(--amber); }
+  .av-blue { background: #5b8dd9; }
+  .student-name { font-weight: 500; font-size: 0.95rem; }
+  .student-year { font-size: 0.8rem; color: var(--muted); }
+  .tag { font-size: 0.75rem; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+  .tag-green { background: var(--sage-pale); color: var(--sage); }
+  .tag-amber { background: var(--amber-pale); color: var(--amber); }
+  .tag-blue { background: #e8eef8; color: #5b8dd9; }
+
+  /* Activity */
+  .activity-list { display: flex; flex-direction: column; gap: 10px; }
+  .activity-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .activity-item:last-child { border-bottom: none; }
+  .activity-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sage); margin-top: 6px; flex-shrink: 0; }
+  .activity-dot.amber { background: var(--amber); }
+  .activity-text { font-size: 0.9rem; line-height: 1.5; }
+  .activity-text strong { font-weight: 500; }
+  .activity-time { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  /* Bar chart */
+  .bar-chart { display: flex; align-items: flex-end; gap: 12px; height: 100px; margin-top: 8px; }
+  .bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
+  .bar { width: 100%; border-radius: 6px 6px 0 0; transition: all 0.3s; cursor: pointer; }
+  .bar:hover { filter: brightness(1.1); }
+  .bar-label { font-size: 0.75rem; color: var(--muted); }
+  .bar-val { font-size: 0.75rem; font-weight: 600; color: var(--ink); }
+
+  /* ── TUTOR BUILDER ── */
+  .builder-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; align-items: start; }
+  .builder-form { background: var(--white); border: 1px solid var(--border); border-radius: 16px; padding: 32px; }
+  .builder-output { background: var(--ink); border-radius: 16px; padding: 32px; color: white; position: sticky; top: 80px; }
+  .builder-output h3 { font-family: 'Fraunces', serif; font-size: 1.1rem; color: white; margin-bottom: 6px; }
+  .builder-output .output-sub { font-size: 0.82rem; color: rgba(255,255,255,0.5); margin-bottom: 20px; }
+
+  .form-section { margin-bottom: 24px; }
+  .form-label { font-size: 0.85rem; font-weight: 500; color: var(--ink); margin-bottom: 8px; display: block; }
+  .form-label span { color: var(--muted); font-weight: 400; }
+
+  .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--white);
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+    color: var(--ink);
+  }
+  .pill:hover { border-color: var(--sage); color: var(--sage); }
+  .pill.selected { border-color: var(--sage); background: var(--sage-pale); color: var(--sage); font-weight: 500; }
+
+  .form-select, .form-input {
+    width: 100%; padding: 11px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    color: var(--ink);
+    background: var(--cream);
+    outline: none;
+    transition: border-color 0.2s;
+    appearance: none;
+  }
+  .form-select:focus, .form-input:focus { border-color: var(--sage); background: var(--white); }
+
+  /* Prompt output */
+  .prompt-box {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 20px;
+    font-size: 0.875rem;
+    line-height: 1.7;
+    color: rgba(255,255,255,0.85);
+    min-height: 180px;
+    white-space: pre-wrap;
+  }
+  .prompt-placeholder { color: rgba(255,255,255,0.3); font-style: italic; }
+  .prompt-tag { display: inline-block; background: rgba(106,171,122,0.25); color: var(--sage-light); padding: 1px 6px; border-radius: 4px; font-size: 0.8rem; margin: 2px 0; }
+  .flow-step {
+    display: flex; gap: 12px; align-items: flex-start;
+    margin-bottom: 12px; padding: 10px 12px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 8px;
+  }
+  .flow-num { background: var(--sage); color: white; width: 20px; height: 20px; border-radius: 50%; font-size: 0.72rem; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .flow-text { font-size: 0.82rem; color: rgba(255,255,255,0.75); line-height: 1.5; }
+
+  .output-tabs { display: flex; gap: 4px; margin-bottom: 16px; }
+  .output-tab { padding: 6px 12px; border-radius: 6px; font-size: 0.8rem; cursor: pointer; color: rgba(255,255,255,0.5); transition: all 0.2s; border: none; background: none; font-family: 'DM Sans', sans-serif; }
+  .output-tab.active { background: rgba(255,255,255,0.12); color: white; }
+
+  .copy-btn { display: flex; align-items: center; gap: 6px; background: var(--sage); color: white; border: none; padding: 9px 18px; border-radius: 8px; font-size: 0.85rem; cursor: pointer; margin-top: 14px; font-family: 'DM Sans', sans-serif; transition: all 0.2s; }
+  .copy-btn:hover { background: var(--sage-light); }
+
+  /* Insight box */
+  .insight-box { background: var(--amber-pale); border: 1px solid rgba(232,168,56,0.3); border-radius: 10px; padding: 14px 16px; margin-top: 16px; }
+  .insight-box .insight-label { font-size: 0.75rem; font-weight: 600; color: var(--amber); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .insight-box p { font-size: 0.85rem; color: var(--ink); line-height: 1.5; }
+
+  /* ── SESSIONS ── */
+  .sessions-table { width: 100%; border-collapse: collapse; }
+  .sessions-table th { text-align: left; font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; padding: 10px 14px; border-bottom: 2px solid var(--border); }
+  .sessions-table td { padding: 14px; font-size: 0.9rem; border-bottom: 1px solid var(--border); }
+  .sessions-table tr:last-child td { border-bottom: none; }
+  .sessions-table tr:hover td { background: var(--cream); }
+
+  /* ── GAP ALERT ── */
+  .gap-alert { display: flex; gap: 14px; align-items: flex-start; background: var(--amber-pale); border: 1px solid rgba(232,168,56,0.4); border-radius: 12px; padding: 16px 18px; margin-bottom: 12px; }
+  .gap-alert-icon { font-size: 1.3rem; flex-shrink: 0; }
+  .gap-alert h4 { font-size: 0.9rem; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+  .gap-alert p { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+
+  /* Progress bar */
+  .progress-wrap { margin-bottom: 14px; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 6px; }
+  .progress-label span:first-child { font-weight: 500; }
+  .progress-label span:last-child { color: var(--muted); }
+  .progress-bar { height: 8px; background: var(--border); border-radius: 20px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 20px; background: var(--sage); transition: width 0.5s; }
+  .progress-fill.amber { background: var(--amber); }
+  .progress-fill.blue { background: #5b8dd9; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .features { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .dash-grid { grid-template-columns: 1fr; }
+    .builder-layout { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 2.2rem; }
+    .content { padding: 24px 20px; }
+  }
+
+  .section-title { font-family: 'Fraunces', serif; font-size: 1.4rem; font-weight: 600; margin-bottom: 6px; }
+  .section-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+  .divider { height: 1px; background: var(--border); margin: 28px 0; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     NAV
+══════════════════════════════════════════════ -->
+<nav id="main-nav" style="display:none;">
+  <div class="logo">Y<span>O</span>RI</div>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="showScreen('dashboard')">Dashboard</button>
+    <button class="nav-link" onclick="showScreen('builder')">Tutor Builder</button>
+    <button class="nav-link" onclick="showScreen('sessions')">Sessions <span class="nav-badge">7</span></button>
+    <button class="nav-link" onclick="showScreen('gaps')">Insights</button>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 1: LANDING
+══════════════════════════════════════════════ -->
+<div class="screen active" id="screen-landing">
+  <div class="content" style="max-width:860px;">
+    <div class="hero">
+      <div class="hero-badge">🇬🇧 Built for UK Secondary Schools</div>
+      <h1>AI should <em>teach</em> your child to think — not replace it.</h1>
+      <p>YORI helps parents and students turn AI into a structured tutor that guides learning step by step. No shortcuts. No copied answers. Just better understanding.</p>
+      <div class="hero-cta">
+        <button class="btn btn-primary" onclick="showApp()">✦ See the Platform →</button>
+        <button class="btn btn-secondary" onclick="showApp()">Watch how it works</button>
+      </div>
+    </div>
+
+    <div class="features">
+      <div class="feature-card">
+        <div class="feature-icon">🧠</div>
+        <h3>Teach-First Prompts</h3>
+        <p>Every AI session starts with explanation, not answers. Students understand before they copy.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">👨‍👩‍👧</div>
+        <h3>Parent-Led Accounts</h3>
+        <p>Parents set up and manage student profiles. Full visibility into how their child uses AI.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <h3>Learning Gap Detection</h3>
+        <p>Spot topics your child keeps struggling with and get structured suggestions to help.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📚</div>
+        <h3>Covers Key Subjects</h3>
+        <p>Maths, English, and Science to start — aligned to the UK secondary school curriculum.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔒</div>
+        <h3>Safe by Design</h3>
+        <p>Built for students aged 11–16. No inappropriate content. No unstructured AI access.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⚡</div>
+        <h3>Works With Any AI</h3>
+        <p>Use YORI-generated prompts with ChatGPT, Claude, or any AI tool your family already uses.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 2: DASHBOARD
+══════════════════════════════════════════════ -->
+<div class="screen" id="screen-dashboard">
+  <div class="content wide">
+    <div class="dash-header">
+      <h2>Good morning, Alex 👋</h2>
+      <p>Here's what's happening with your children's learning this week.</p>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Sessions This Week</div>
+        <div class="stat-value">7</div>
+        <div class="stat-sub">↑ 3 more than last week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Students</div>
+        <div class="stat-value">2</div>
+        <div class="stat-sub">Sonny & Haze</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Top Subject</div>
+        <div class="stat-value" style="font-size:1.4rem;">Maths</div>
+        <div class="stat-sub">4 sessions this week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Learning Gaps</div>
+        <div class="stat-value" style="color: var(--amber);">2</div>
+        <div class="stat-sub" style="color:var(--amber);">Needs attention</div>
+      </div>
+    </div>
+
+    <div class="dash-grid">
+      <!-- Students -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+          <h3>Your Students</h3>
+          <button class="btn btn-sm btn-secondary">+ Add Student</button>
+        </div>
+        <div class="student-list">
+          <div class="student-row" onclick="showScreen('builder')">
+            <div class="student-info">
+              <div class="avatar av-green">J</div>
+              <div>
+                <div class="student-name">Sonny</div>
+                <div class="student-year">Year 9 · Age 13</div>
+              </div>
+            </div>
+            <span class="tag tag-amber">⚠ 2 gaps</span>
+          </div>
+          <div class="student-row" onclick="showScreen('builder')">
+            <div class="student-info">
+              <div class="avatar av-blue">E</div>
+              <div>
+                <div class="student-name">Haze</div>
+                <div class="student-year">Year 7 · Age 11</div>
+              </div>
+            </div>
+            <span class="tag tag-green">✓ On track</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weekly usage -->
+      <div class="card">
+        <h3>Sessions This Week</h3>
+        <div class="bar-chart">
+          <div class="bar-wrap">
+            <div class="bar-val">1</div>
+            <div class="bar" style="height:25%;background:var(--sage-pale);border:1.5px solid var(--sage);"></div>
+            <div class="bar-label">Mon</div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-val">2</div>
+            <div class="bar" style="height:50%;background:var(--sage);"></div>
+            <div class="bar-label">Tue</div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-val">0</div>
+            <div class="bar" style="height:5%;background:var(--border);"></div>
+            <div class="bar-label">Wed</div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-val">2</div>
+            <div class="bar" style="height:50%;background:var(--sage);"></div>
+            <div class="bar-label">Thu</div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-val">2</div>
+            <div class="bar" style="height:50%;background:var(--sage);"></div>
+            <div class="bar-label">Fri</div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-val">0</div>
+            <div class="bar" style="height:5%;background:var(--border);"></div>
+            <div class="bar-label">Sat</div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-val">0</div>
+            <div class="bar" style="height:5%;background:var(--border);"></div>
+            <div class="bar-label">Sun</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="card">
+        <h3>Recent Activity</h3>
+        <div class="activity-list">
+          <div class="activity-item">
+            <div class="activity-dot"></div>
+            <div>
+              <div class="activity-text"><strong>Sonny</strong> used Tutor Builder for Maths · Algebra</div>
+              <div class="activity-time">Today, 4:22pm</div>
+            </div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-dot"></div>
+            <div>
+              <div class="activity-text"><strong>Haze</strong> used Tutor Builder for English · Creative Writing</div>
+              <div class="activity-time">Today, 3:10pm</div>
+            </div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-dot amber"></div>
+            <div>
+              <div class="activity-text"><strong>Sonny</strong> has used Algebra prompts 4× this week — possible gap detected</div>
+              <div class="activity-time">System insight · Thu</div>
+            </div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-dot"></div>
+            <div>
+              <div class="activity-text"><strong>Sonny</strong> used Tutor Builder for Science · Forces</div>
+              <div class="activity-time">Thu, 5:45pm</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick action -->
+      <div class="card" style="background: linear-gradient(135deg, var(--ink) 0%, #2d3561 100%); border-color: transparent; color: white;">
+        <h3 style="color:white; margin-bottom:10px;">Ready to start a session?</h3>
+        <p style="font-size:0.9rem; color:rgba(255,255,255,0.65); line-height:1.6; margin-bottom:20px;">Build a structured AI tutor prompt in under a minute. Select subject, topic, and help type — YORI does the rest.</p>
+        <button class="btn btn-amber" onclick="showScreen('builder')">✦ Open Tutor Builder</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 3: TUTOR BUILDER
+══════════════════════════════════════════════ -->
+<div class="screen" id="screen-builder">
+  <div class="content wide">
+    <div class="dash-header">
+      <h2>Tutor Builder</h2>
+      <p>Build a structured AI tutoring prompt in a few clicks.</p>
+    </div>
+
+    <div class="builder-layout">
+      <!-- FORM -->
+      <div class="builder-form">
+        <div class="form-section">
+          <label class="form-label">Who is this for?</label>
+          <select class="form-select" onchange="updatePrompt()">
+            <option value="Sonny">Sonny (Year 9)</option>
+            <option value="Haze">Haze (Year 7)</option>
+          </select>
+        </div>
+
+        <div class="form-section">
+          <label class="form-label">Subject</label>
+          <div class="pill-group" id="subject-pills">
+            <button class="pill selected" onclick="selectPill('subject', this, 'Maths')">📐 Maths</button>
+            <button class="pill" onclick="selectPill('subject', this, 'English')">📖 English</button>
+            <button class="pill" onclick="selectPill('subject', this, 'Science')">🔬 Science</button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <label class="form-label">Topic <span>(type or choose)</span></label>
+          <input class="form-input" id="topic-input" placeholder="e.g. Algebra, Fractions, Forces..." oninput="updatePrompt()" value="Algebra – solving equations" />
+        </div>
+
+        <div class="form-section">
+          <label class="form-label">Type of help</label>
+          <div class="pill-group">
+            <button class="pill selected" onclick="selectPill('helptype', this, 'Homework Help')">📝 Homework Help</button>
+            <button class="pill" onclick="selectPill('helptype', this, 'Revision')">🔁 Revision</button>
+            <button class="pill" onclick="selectPill('helptype', this, 'Concept Explanation')">💡 Explain a Concept</button>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <label class="form-label">Difficulty level</label>
+          <div class="pill-group">
+            <button class="pill" onclick="selectPill('level', this, 'gentle')">🌱 Gentle intro</button>
+            <button class="pill selected" onclick="selectPill('level', this, 'standard')">📘 Standard</button>
+            <button class="pill" onclick="selectPill('level', this, 'challenge')">🚀 Challenge me</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <button class="btn btn-primary" style="width:100%;" onclick="generatePrompt()">✦ Generate Tutor Prompt</button>
+      </div>
+
+      <!-- OUTPUT -->
+      <div class="builder-output">
+        <h3>Your Tutor Prompt</h3>
+        <p class="output-sub">Copy this into ChatGPT, Claude, or any AI tool</p>
+
+        <div class="output-tabs">
+          <button class="output-tab active" onclick="switchTab('prompt', this)">Prompt</button>
+          <button class="output-tab" onclick="switchTab('flow', this)">Tutoring Flow</button>
+          <button class="output-tab" onclick="switchTab('parent', this)">Parent Guide</button>
+        </div>
+
+        <div id="tab-prompt">
+          <div class="prompt-box" id="prompt-output">You are a patient, encouraging Maths tutor working with a Year 9 student named Sonny.
+
+The topic is: <span class="prompt-tag">Algebra – solving equations</span>
+
+Your rules:
+• <strong>Do NOT give answers directly.</strong> Teach first.
+• Start by explaining the concept clearly with a simple example.
+• Ask Sonny a question to check understanding before moving on.
+• Guide step by step. Celebrate small wins.
+• If Sonny is stuck, give a hint — not the answer.
+• End each response with a question or a challenge.
+
+Begin by introducing the topic in a friendly, encouraging way.</div>
+          <button class="copy-btn" onclick="copyPrompt()">📋 Copy Prompt</button>
+        </div>
+
+        <div id="tab-flow" style="display:none;">
+          <div class="flow-step"><div class="flow-num">1</div><div class="flow-text"><strong>Concept Introduction</strong> — AI explains what solving equations means using a simple example</div></div>
+          <div class="flow-step"><div class="flow-num">2</div><div class="flow-text"><strong>Check Understanding</strong> — AI asks Sonny a question before moving on</div></div>
+          <div class="flow-step"><div class="flow-num">3</div><div class="flow-text"><strong>Guided Practice</strong> — AI gives a practice problem and coaches Sonny through it</div></div>
+          <div class="flow-step"><div class="flow-num">4</div><div class="flow-text"><strong>Hint System</strong> — If stuck, AI offers a hint rather than the answer</div></div>
+          <div class="flow-step"><div class="flow-num">5</div><div class="flow-text"><strong>Consolidation</strong> — AI summarises what was learned and sets a mini challenge</div></div>
+        </div>
+
+        <div id="tab-parent" style="display:none;">
+          <div class="flow-step"><div class="flow-num">💡</div><div class="flow-text"><strong>What this session is for:</strong> Helping Sonny understand how to solve algebraic equations step by step, without skipping to answers.</div></div>
+          <div class="flow-step"><div class="flow-num">✅</div><div class="flow-text"><strong>What to check:</strong> After the session, ask Sonny to explain one thing they learned in their own words.</div></div>
+          <div class="flow-step"><div class="flow-num">🚩</div><div class="flow-text"><strong>Watch out for:</strong> If Sonny just pastes in homework questions without engaging with the AI's questions back — gently redirect them.</div></div>
+        </div>
+
+        <div class="insight-box">
+          <div class="insight-label">⚠ Learning Insight</div>
+          <p>Sonny has used Algebra prompts 4 times this week. This may indicate a recurring difficulty. Consider a longer revision session.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 4: SESSIONS
+══════════════════════════════════════════════ -->
+<div class="screen" id="screen-sessions">
+  <div class="content wide">
+    <div class="dash-header">
+      <h2>Session History</h2>
+      <p>Every tutoring prompt generated across all students.</p>
+    </div>
+    <div class="card">
+      <table class="sessions-table">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Subject</th>
+            <th>Topic</th>
+            <th>Type</th>
+            <th>Date & Time</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-green" style="width:28px;height:28px;font-size:0.75rem;">J</div> Sonny</div></td>
+            <td><span class="tag tag-amber">Maths</span></td>
+            <td>Algebra – solving equations</td>
+            <td>Homework Help</td>
+            <td style="color:var(--muted);">Today, 4:22pm</td>
+            <td><button class="btn btn-sm btn-ghost" onclick="showScreen('builder')">View</button></td>
+          </tr>
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-blue" style="width:28px;height:28px;font-size:0.75rem;">E</div> Haze</div></td>
+            <td><span class="tag tag-green">English</span></td>
+            <td>Creative Writing – character description</td>
+            <td>Homework Help</td>
+            <td style="color:var(--muted);">Today, 3:10pm</td>
+            <td><button class="btn btn-sm btn-ghost">View</button></td>
+          </tr>
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-green" style="width:28px;height:28px;font-size:0.75rem;">J</div> Sonny</div></td>
+            <td><span class="tag" style="background:#e8eef8;color:#5b8dd9;">Science</span></td>
+            <td>Forces – Newton's laws</td>
+            <td>Concept Explanation</td>
+            <td style="color:var(--muted);">Thu, 5:45pm</td>
+            <td><button class="btn btn-sm btn-ghost">View</button></td>
+          </tr>
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-green" style="width:28px;height:28px;font-size:0.75rem;">J</div> Sonny</div></td>
+            <td><span class="tag tag-amber">Maths</span></td>
+            <td>Algebra – substitution</td>
+            <td>Revision</td>
+            <td style="color:var(--muted);">Thu, 4:01pm</td>
+            <td><button class="btn btn-sm btn-ghost">View</button></td>
+          </tr>
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-green" style="width:28px;height:28px;font-size:0.75rem;">J</div> Sonny</div></td>
+            <td><span class="tag tag-amber">Maths</span></td>
+            <td>Algebra – expressions</td>
+            <td>Homework Help</td>
+            <td style="color:var(--muted);">Tue, 6:12pm</td>
+            <td><button class="btn btn-sm btn-ghost">View</button></td>
+          </tr>
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-blue" style="width:28px;height:28px;font-size:0.75rem;">E</div> Haze</div></td>
+            <td><span class="tag tag-green">English</span></td>
+            <td>Reading comprehension – inference</td>
+            <td>Revision</td>
+            <td style="color:var(--muted);">Tue, 5:00pm</td>
+            <td><button class="btn btn-sm btn-ghost">View</button></td>
+          </tr>
+          <tr>
+            <td><div style="display:flex;align-items:center;gap:8px;"><div class="avatar av-green" style="width:28px;height:28px;font-size:0.75rem;">J</div> Sonny</div></td>
+            <td><span class="tag tag-amber">Maths</span></td>
+            <td>Algebra – forming equations</td>
+            <td>Revision</td>
+            <td style="color:var(--muted);">Mon, 7:30pm</td>
+            <td><button class="btn btn-sm btn-ghost">View</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCREEN 5: INSIGHTS / GAPS
+══════════════════════════════════════════════ -->
+<div class="screen" id="screen-gaps">
+  <div class="content wide">
+    <div class="dash-header">
+      <h2>Learning Insights</h2>
+      <p>Patterns and possible gaps detected from session history.</p>
+    </div>
+
+    <div class="dash-grid">
+      <div class="card full">
+        <h3>⚠ Possible Learning Gaps</h3>
+        <div class="gap-alert">
+          <div class="gap-alert-icon">📐</div>
+          <div>
+            <h4>Sonny · Maths · Algebra</h4>
+            <p>Sonny has generated Algebra prompts 4 times in the last 7 days across different sub-topics (solving equations, substitution, expressions, forming equations). This pattern may indicate a fundamental gap in algebraic thinking.</p>
+            <button class="btn btn-sm btn-secondary" style="margin-top:10px;" onclick="showScreen('builder')">Build a revision session →</button>
+          </div>
+        </div>
+        <div class="gap-alert">
+          <div class="gap-alert-icon">📖</div>
+          <div>
+            <h4>Haze · English · Reading Comprehension</h4>
+            <p>Haze has requested help with inference-based questions twice. This is an early signal — worth monitoring over the next week.</p>
+            <button class="btn btn-sm btn-secondary" style="margin-top:10px;" onclick="showScreen('builder')">Build a revision session →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Subject Breakdown · Sonny</h3>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Maths</span><span>4 sessions</span></div>
+          <div class="progress-bar"><div class="progress-fill amber" style="width:80%"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Science</span><span>1 session</span></div>
+          <div class="progress-bar"><div class="progress-fill blue" style="width:20%"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>English</span><span>0 sessions</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:2%"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Subject Breakdown · Haze</h3>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>English</span><span>2 sessions</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:100%"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Maths</span><span>0 sessions</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:2%"></div></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-label"><span>Science</span><span>0 sessions</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:2%"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── State ──
+  const state = { subject: 'Maths', helptype: 'Homework Help', level: 'standard' };
+
+  // ── Navigation ──
+  function showApp() {
+    document.getElementById('main-nav').style.display = 'flex';
+    showScreen('dashboard');
+  }
+
+  function showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + name).classList.add('active');
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    const map = { dashboard: 0, builder: 1, sessions: 2, gaps: 3 };
+    const idx = map[name];
+    if (idx !== undefined) document.querySelectorAll('.nav-link')[idx]?.classList.add('active');
+    window.scrollTo(0,0);
+  }
+
+  // ── Pill selection ──
+  function selectPill(group, el, value) {
+    state[group] = value;
+    el.closest('.pill-group').querySelectorAll('.pill').forEach(p => p.classList.remove('selected'));
+    el.classList.add('selected');
+    updatePrompt();
+  }
+
+  // ── Prompt generation ──
+  function updatePrompt() { /* live updates could go here */ }
+
+  function generatePrompt() {
+    const student = document.querySelector('.builder-form select').value;
+    const topic = document.getElementById('topic-input').value || 'the selected topic';
+    const year = student === 'Sonny' ? 'Year 9' : 'Year 7';
+
+    const prompts = {
+      'Maths': `You are a patient, encouraging Maths tutor working with a ${year} student named ${student}.\n\nThe topic is: ${topic}\n\nYour rules:\n• Do NOT give answers directly. Teach first.\n• Start by explaining the concept clearly with a simple example.\n• Ask ${student} a question to check understanding before moving on.\n• Guide step by step. Celebrate small wins.\n• If ${student} is stuck, give a hint — not the answer.\n• End each response with a question or a challenge.\n\nBegin by introducing the topic in a friendly, encouraging way.`,
+      'English': `You are a supportive English tutor working with a ${year} student named ${student}.\n\nThe topic is: ${topic}\n\nYour rules:\n• Never write answers for ${student}. Guide them to find their own words.\n• Ask questions that prompt thinking: "What do you think the author means here?"\n• Give specific, constructive feedback.\n• Encourage ${student} to re-read and reflect before answering.\n• End with a focused task for ${student} to try independently.\n\nBegin by warmly introducing what you'll work on together.`,
+      'Science': `You are a curious, encouraging Science tutor working with a ${year} student named ${student}.\n\nThe topic is: ${topic}\n\nYour rules:\n• Use real-world examples to explain concepts — make Science feel relevant.\n• Ask ${student} to predict outcomes before explaining.\n• Break explanations into clear, numbered steps.\n• Check understanding with a quick question after each concept.\n• Never just give the answer — guide ${student} to figure it out.\n\nBegin by asking ${student} what they already know about this topic.`
+    };
+
+    document.getElementById('prompt-output').innerText = prompts[state.subject] || prompts['Maths'];
+    switchTab('prompt', document.querySelector('.output-tab'));
+  }
+
+  // ── Tab switching ──
+  function switchTab(name, el) {
+    ['prompt','flow','parent'].forEach(t => {
+      document.getElementById('tab-' + t).style.display = t === name ? 'block' : 'none';
+    });
+    document.querySelectorAll('.output-tab').forEach(t => t.classList.remove('active'));
+    if (el) el.classList.add('active');
+    else document.querySelectorAll('.output-tab')[0].classList.add('active');
+  }
+
+  // ── Copy ──
+  function copyPrompt() {
+    const text = document.getElementById('prompt-output').innerText;
+    navigator.clipboard.writeText(text).catch(() => {});
+    const btn = document.querySelector('.copy-btn');
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.innerHTML = '📋 Copy Prompt', 1800);
+  }
+</script>
+</body>
+</html>
